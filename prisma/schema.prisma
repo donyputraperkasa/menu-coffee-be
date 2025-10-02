@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // atau "sqlite" untuk dev cepat
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  KASIR
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(KASIR)
+  createdAt DateTime @default(now())
+  orders    Order[]  @relation("kasir_orders")
+}
+
+model Category {
+  id     Int    @id @default(autoincrement())
+  name   String @unique
+  menu  Menu[]
+}
+
+model Menu {
+  id          Int         @id @default(autoincrement())
+  name        String
+  price       Int
+  description String?
+  categoryId  Int
+  category    Category    @relation(fields: [categoryId], references: [id])
+  isAvailable Boolean     @default(true)
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  customerName String
+  totalPrice   Int
+  status       OrderStatus @default(PENDING)
+  createdAt    DateTime    @default(now())
+  orderItems   OrderItem[]
+  kasirId      Int? 
+  kasir        User?       @relation("kasir_orders", fields: [kasirId], references: [id])
+}
+
+model OrderItem {
+  id       Int   @id @default(autoincrement())
+  orderId  Int
+  menuId   Int
+  quantity Int   @default(1)
+  menu     Menu  @relation(fields: [menuId], references: [id])
+  order    Order @relation(fields: [orderId], references: [id])
+}
